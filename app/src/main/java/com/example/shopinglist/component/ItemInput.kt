@@ -1,4 +1,4 @@
-package com.example.shopinglist.component
+package com.example.shoppinglist.component
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
