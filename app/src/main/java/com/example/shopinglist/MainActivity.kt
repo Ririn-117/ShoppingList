@@ -3,194 +3,100 @@ package com.example.shopinglist
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.*
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.example.shopinglist.navigation.NavGraph
+import com.example.shopinglist.navigation.Screen
 import com.example.shopinglist.ui.theme.ShoppingListTheme
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             ShoppingListTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    ShoppingListScreen()
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    ShoppingListApp()
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
-fun ShoppingListScreen() {
-    var newItemText by remember { mutableStateOf("") }
-    var searchQuery by remember { mutableStateOf("") }
-    val shoppingItems = remember { mutableStateListOf("Susu Segar", "Roti Tawar", "Telur Ayam", "Apel Fuji", "Daging Sapi") }
+fun ShoppingListApp() {
+    val navController = rememberNavController()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
 
-    val filteredItems by remember(searchQuery, shoppingItems) {
-        derivedStateOf {
-            if (searchQuery.isBlank()) shoppingItems
-            else shoppingItems.filter { it.contains(searchQuery, ignoreCase = true) }
-        }
-    }
+    val bottomItems = listOf(Screen.Home, Screen.Profile)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        // Input Field + Button
-        Row(modifier = Modifier.fillMaxWidth()) {
-            TextField(
-                value = newItemText,
-                onValueChange = { newItemText = it },
-                label = { Text("Add Item") },
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = {
-                    if (newItemText.isNotBlank()) {
-                        shoppingItems.add(newItemText)
-                        newItemText = ""
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                NavigationDrawerItem(
+                    label = { Text("Setting") },
+                    selected = false,
+                    onClick = {
+                        scope.launch { drawerState.close() }
+                        navController.navigate(Screen.Setting.route) {
+                            launchSingleTop = true
+                        }
                     }
-                },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                modifier = Modifier.size(56.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add")
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Search Input
-        TextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
-            label = { Text("Search") },
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        ShoppingList(items = filteredItems)
-    }
-}
-
-@Composable
-fun ShoppingList(items: List<String>) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(items, key = { it }) { item ->
-            AnimatedShoppingListItem(item = item)
-        }
-    }
-}
-
-@Composable
-fun AnimatedShoppingListItem(item: String) {
-    var isVisible by remember { mutableStateOf(false) }
-    LaunchedEffect(item) {
-        delay(100)
-        isVisible = true
-    }
-
-    AnimatedVisibility(
-        visible = isVisible,
-        enter = fadeIn(animationSpec = tween(600)) + expandVertically(animationSpec = tween(600))
-    ) {
-        ShoppingListItem(item)
-    }
-}
-
-@Composable
-fun ShoppingListItem(item: String) {
-    var isSelected by remember { mutableStateOf(false) }
-
-    val backgroundColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        animationSpec = tween(300)
-    )
-
-    val contentColor by animateColorAsState(
-        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-        animationSpec = tween(300)
-    )
-
-    val elevation by animateDpAsState(
-        targetValue = if (isSelected) 8.dp else 4.dp,
-        animationSpec = tween(200)
-    )
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shadow(elevation, shape = RoundedCornerShape(16.dp))
-            .clickable { isSelected = !isSelected },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor, contentColor = contentColor)
-    ) {
-        Row(
-            modifier = Modifier.padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(50)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = item.firstOrNull()?.uppercase() ?: "?",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
+        }
+    ) {
+        Scaffold(
+            bottomBar = {
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentDestination = navBackStackEntry?.destination?.route
 
-            Text(item, style = MaterialTheme.typography.titleMedium, color = contentColor, modifier = Modifier.weight(1f))
-
-            Surface(
-                modifier = Modifier.size(32.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-            ) {
-                Icon(
-                    imageVector = if (isSelected) Icons.Default.Check else Icons.Default.Add,
-                    contentDescription = null,
-                    tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                )
+                NavigationBar {
+                    bottomItems.forEach { screen ->
+                        NavigationBarItem(
+                            selected = currentDestination == screen.route,
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    popUpTo(navController.graph.startDestinationId) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                when (screen) {
+                                    is Screen.Home -> Icon(Icons.Filled.Home, contentDescription = null)
+                                    is Screen.Profile -> Icon(Icons.Filled.Person, contentDescription = null)
+                                    else -> {}
+                                }
+                            },
+                            label = {
+                                Text(if (screen is Screen.Home) "Shopping List" else screen.title)
+                            }
+                        )
+                    }
+                }
             }
+        ) { innerPadding ->
+            NavGraph(
+                navController = navController,
+                drawerState = drawerState,
+                modifier = Modifier.padding(innerPadding)
+            )
         }
     }
 }
